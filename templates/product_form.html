@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="fas {% if product %}fa-edit{% else %}fa-plus{% endif %} me-2"></i>
+                    {% if product %}Редактирование товара{% else %}Новый товар{% endif %}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <div class="mb-3">
+                        <label for="barcode" class="form-label">Штрихкод</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control font-monospace barcode-scan-input" 
+                                   id="barcode" name="barcode" value="{{ product.barcode if product else '' }}"
+                                   placeholder="Оставьте пустым для автогенерации">
+                            <button type="button" class="btn btn-outline-secondary" onclick="generateBarcode()">
+                                <i class="fas fa-random"></i> Сгенерировать
+                            </button>
+                        </div>
+                        <div class="form-text">Code128, до 50 символов. При пустом поле генерируется автоматически</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Наименование *</label>
+                        <input type="text" class="form-control" id="name" name="name" 
+                               value="{{ product.name if product else '' }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="description" class="form-label">Описание</label>
+                        <textarea class="form-control" id="description" name="description" rows="3">{{ product.description if product else '' }}</textarea>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label for="unit" class="form-label">Единица измерения *</label>
+                            <select class="form-select" id="unit" name="unit" required>
+                                <option value="шт" {% if product and product.unit == 'шт' %}selected{% endif %}>шт (штуки)</option>
+                                <option value="кг" {% if product and product.unit == 'кг' %}selected{% endif %}>кг (килограммы)</option>
+                                <option value="л" {% if product and product.unit == 'л' %}selected{% endif %}>л (литры)</option>
+                                <option value="м" {% if product and product.unit == 'м' %}selected{% endif %}>м (метры)</option>
+                                <option value="уп" {% if product and product.unit == 'уп' %}selected{% endif %}>уп (упаковки)</option>
+                                <option value="кор" {% if product and product.unit == 'кор' %}selected{% endif %}>кор (коробки)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="price" class="form-label">Цена за единицу (₽)</label>
+                            <input type="number" step="0.01" class="form-control" id="price" name="price" 
+                                   value="{{ product.price if product else 0 }}">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="min_quantity" class="form-label">Минимальный остаток</label>
+                            <input type="number" class="form-control" id="min_quantity" name="min_quantity" 
+                                   value="{{ product.min_quantity if product else 0 }}">
+                            <div class="form-text">При остатке ниже этого значения будет предупреждение</div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+                    <div class="d-flex justify-content-between">
+                        <a href="{{ url_for('products') }}" class="btn btn-secondary">Отмена</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i> Сохранить
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function generateBarcode() {
+    // Генерация случайного штрихкода (формат: 460 + timestamp + случайные цифры)
+    const timestamp = Date.now().toString();
+    const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+    const barcode = '460' + timestamp.slice(-9) + random;
+    document.getElementById('barcode').value = barcode;
+}
+</script>
+{% endblock %}

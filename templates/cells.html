@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-map-marker-alt me-2"></i>Ячейки хранения</h1>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addCellModal">
+        <i class="fas fa-plus"></i> Добавить ячейку
+    </button>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <input type="text" id="cellSearch" class="form-control" placeholder="Поиск по коду ячейки...">
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover" id="cellsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Код ячейки</th>
+                        <th>Стеллаж</th>
+                        <th>Полка</th>
+                        <th>Ряд</th>
+                        <th>Статус</th>
+                        <th>Товар</th>
+                        <th>Количество</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cell in cells %}
+                    <tr>
+                        <td><code>{{ cell.code }}</code></td>
+                        <td>{{ cell.rack or '—' }}</td>
+                        <td>{{ cell.shelf or '—' }}</td>
+                        <td>{{ cell.row or '—' }}</td>
+                        <td>
+                            {% if cell.is_empty %}
+                                <span class="badge bg-success"><i class="fas fa-check"></i> Свободно</span>
+                            {% else %}
+                                <span class="badge bg-danger"><i class="fas fa-box"></i> Занято</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if cell.current_product_id %}
+                                {% set product = cell.current_product_id|get_product %}
+                                {{ product.name if product else '—' }}
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ cell.current_quantity if cell.current_quantity > 0 else '—' }}</td>
+                        <td>
+                            {% if cell.is_empty %}
+                            <a href="{{ url_for('delete_cell', id=cell.id) }}" class="btn btn-sm btn-danger" 
+                               onclick="return confirm('Удалить ячейку {{ cell.code }}?')">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                            {% else %}
+                            <button class="btn btn-sm btn-secondary" disabled title="Ячейка занята">
+                                <i class="fas fa-lock"></i>
+                            </button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center text-muted">Нет ячеек</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно добавления ячейки -->
+<div class="modal fade" id="addCellModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ url_for('add_cell') }}">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-plus-circle"></i> Новая ячейка</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="code" class="form-label">Код ячейки *</label>
+                        <input type="text" class="form-control" id="code" name="code" required 
+                               placeholder="Пример: A-01-03">
+                        <div class="form-text">Рекомендуемый формат: [Стеллаж]-[Полка]-[Ряд]</div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <label for="rack" class="form-label">Стеллаж</label>
+                            <input type="text" class="form-control" id="rack" name="rack" placeholder="A">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="shelf" class="form-label">Полка</label>
+                            <input type="text" class="form-control" id="shelf" name="shelf" placeholder="01">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="row" class="form-label">Ряд</label>
+                            <input type="text" class="form-control" id="row" name="row" placeholder="03">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Создать</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('cellSearch').addEventListener('keyup', function() {
+    const filter = this.value.toLowerCase();
+    const rows = document.querySelectorAll('#cellsTable tbody tr');
+    rows.forEach(row => {
+        const code = row.cells[0].innerText.toLowerCase();
+        row.style.display = code.includes(filter) ? '' : 'none';
+    });
+});
+</script>
+
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="mb-4"><i class="fas fa-dolly me-2"></i>Приемка товара</h1>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-qrcode me-2"></i>Сканирование штрихкода</h5>
+            </div>
+            <div class="card-body">
+                <form id="receiveForm" method="POST">
+                    <div class="mb-3">
+                        <label for="barcode" class="form-label">Штрихкод товара</label>
+                        <input type="text" class="form-control form-control-lg barcode-scan-input font-monospace" 
+                               id="barcode" name="barcode" placeholder="Отсканируйте или введите штрихкод" autofocus>
+                        <div class="form-text">После сканирования нажмите Enter или кнопку "Найти товар"</div>
+                    </div>
+
+                    <div class="mb-3" id="productInfo" style="display: none;">
+                        <div class="alert alert-info">
+                            <strong><i class="fas fa-tag"></i> Товар:</strong> <span id="productName"></span><br>
+                            <strong><i class="fas fa-dollar-sign"></i> Цена:</strong> <span id="productPrice"></span> ₽
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="quantity" class="form-label">Количество</label>
+                        <input type="number" class="form-control" id="quantity" name="quantity" value="1" min="1">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="cell" class="form-label">Ячейка размещения</label>
+                        <select class="form-select" id="cell" name="cell_id">
+                            <option value="">Автоматический выбор</option>
+                            {% for cell in cells %}
+                            <option value="{{ cell.id }}">{{ cell.code }} {% if not cell.is_empty %}(занято: {{ cell.current_product_name or 'другой товар' }}){% else %}(свободно){% endif %}</option>
+                            {% endfor %}
+                        </select>
+                        <div class="form-text">Оставьте пустым для автоматического поиска свободной ячейки</div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success btn-lg w-100">
+                        <i class="fas fa-check-circle"></i> Принять товар
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-list me-2"></i>Быстрый выбор товара</h5>
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                <div class="list-group">
+                    {% for product in products %}
+                    <button type="button" class="list-group-item list-group-item-action" onclick="selectProduct('{{ product.barcode }}', '{{ product.name }}', {{ product.price }})">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ product.name }}</strong><br>
+                                <small class="text-muted font-monospace">{{ product.barcode }}</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-primary">{{ product.quantity }} {{ product.unit }}</span><br>
+                                <small>{{ "{:,.2f}".format(product.price) }} ₽</small>
+                            </div>
+                        </div>
+                    </button>
+                    {% else %}
+                    <div class="alert alert-warning">Нет товаров. <a href="{{ url_for('add_product') }}">Добавьте товар</a></div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const barcodeInput = document.getElementById('barcode');
+const productInfoDiv = document.getElementById('productInfo');
+const productNameSpan = document.getElementById('productName');
+const productPriceSpan = document.getElementById('productPrice');
+
+let currentProductBarcode = null;
+
+barcodeInput.addEventListener('blur', function() {
+    const barcode = this.value.trim();
+    if (barcode) {
+        fetch('/api/barcode/product/' + barcode)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    productInfoDiv.style.display = 'none';
+                    alert('Товар с таким штрихкодом не найден');
+                } else {
+                    currentProductBarcode = data.barcode;
+                    productNameSpan.innerText = data.name;
+                    productPriceSpan.innerText = data.price.toLocaleString();
+                    productInfoDiv.style.display = 'block';
+                }
+            });
+    }
+});
+
+function selectProduct(barcode, name, price) {
+    barcodeInput.value = barcode;
+    currentProductBarcode = barcode;
+    productNameSpan.innerText = name;
+    productPriceSpan.innerText = price.toLocaleString();
+    productInfoDiv.style.display = 'block';
+    document.getElementById('quantity').focus();
+}
+</script>
+{% endblock %}

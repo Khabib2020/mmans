@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Система управления складом</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background-color: #f0f2f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar-brand {
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        .sidebar {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: calc(100vh - 56px);
+            color: white;
+        }
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.8);
+            padding: 12px 20px;
+            margin: 4px 0;
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+        .sidebar .nav-link:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+        .sidebar .nav-link.active {
+            background: #0d6efd;
+            color: white;
+        }
+        .sidebar .nav-link i {
+            width: 24px;
+            margin-right: 10px;
+        }
+        .main-content {
+            padding: 20px;
+        }
+        .card-stats {
+            border: none;
+            border-radius: 15px;
+            transition: transform 0.2s;
+        }
+        .card-stats:hover {
+            transform: translateY(-5px);
+        }
+        .barcode-input {
+            font-family: monospace;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+        }
+        .scan-focus:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.2rem rgba(13,110,253,0.25);
+        }
+        @media (max-width: 768px) {
+            .sidebar {
+                min-height: auto;
+                margin-bottom: 20px;
+            }
+            .sidebar .nav {
+                display: flex;
+                flex-wrap: wrap;
+            }
+            .sidebar .nav-link {
+                padding: 8px 12px;
+                font-size: 0.9rem;
+            }
+        }
+        .toast-container {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            z-index: 1100;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('index') }}">
+                <i class="fas fa-warehouse me-2"></i>Складская система
+            </a>
+            <div class="d-flex">
+                <span class="text-light me-3">
+                    <i class="fas fa-user"></i> {{ current_user.username }}
+                </span>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline-light btn-sm">
+                    <i class="fas fa-sign-out-alt"></i> Выход
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Боковое меню -->
+            <div class="col-md-2 sidebar p-0">
+                <div class="nav flex-column">
+                    <a class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">
+                        <i class="fas fa-tachometer-alt"></i> Дашборд
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'products' %}active{% endif %}" href="{{ url_for('products') }}">
+                        <i class="fas fa-boxes"></i> Товары
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'cells' %}active{% endif %}" href="{{ url_for('cells') }}">
+                        <i class="fas fa-map-marker-alt"></i> Ячейки
+                    </a>
+                    <div class="dropdown-divider bg-secondary my-2"></div>
+                    <a class="nav-link {% if request.endpoint == 'receive' %}active{% endif %}" href="{{ url_for('receive') }}">
+                        <i class="fas fa-dolly"></i> Приемка
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'ship' %}active{% endif %}" href="{{ url_for('ship') }}">
+                        <i class="fas fa-truck"></i> Отгрузка
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'inventory' %}active{% endif %}" href="{{ url_for('inventory') }}">
+                        <i class="fas fa-clipboard-list"></i> Инвентаризация
+                    </a>
+                    <div class="dropdown-divider bg-secondary my-2"></div>
+                    <a class="nav-link {% if request.endpoint == 'movements' %}active{% endif %}" href="{{ url_for('movements') }}">
+                        <i class="fas fa-history"></i> История
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'reports' %}active{% endif %}" href="{{ url_for('reports') }}">
+                        <i class="fas fa-chart-bar"></i> Отчеты
+                    </a>
+                </div>
+            </div>
+
+            <!-- Основной контент -->
+            <div class="col-md-10 main-content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Автоматический фокус на поле ввода штрихкода при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            const barcodeInput = document.querySelector('.barcode-scan-input');
+            if (barcodeInput) {
+                barcodeInput.focus();
+                barcodeInput.select();
+            }
+        });
+
+        // Эмуляция сканера штрихкода: Enter = отправка формы
+        function setupBarcodeScan(formId, inputId) {
+            const form = document.getElementById(formId);
+            const input = document.getElementById(inputId);
+            if (input) {
+                input.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (form) form.submit();
+                    }
+                });
+            }
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

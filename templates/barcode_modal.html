@@ -1,0 +1,67 @@
+<!-- Модальное окно для отображения штрихкода -->
+<div class="modal fade" id="barcodeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title"><i class="fas fa-qrcode"></i> Штрихкод товара</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center p-4">
+                <div id="barcodeCanvas" class="mb-3"></div>
+                <div class="alert alert-info">
+                    <strong>Штрихкод:</strong>
+                    <code class="font-monospace" id="barcodeValue"></code>
+                </div>
+                <button class="btn btn-outline-primary w-100" onclick="printBarcode()">
+                    <i class="fas fa-print"></i> Распечатать этикетку
+                </button>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentBarcode = '';
+
+function showBarcodeModal(barcode) {
+    currentBarcode = barcode;
+    document.getElementById('barcodeValue').innerText = barcode;
+    // Генерируем изображение штрихкода на сервере
+    const img = document.createElement('img');
+    img.src = '/barcode/' + barcode;
+    img.alt = 'Штрихкод ' + barcode;
+    img.className = 'img-fluid';
+    const container = document.getElementById('barcodeCanvas');
+    container.innerHTML = '';
+    container.appendChild(img);
+    new bootstrap.Modal(document.getElementById('barcodeModal')).show();
+}
+
+function printBarcode() {
+    const printWindow = window.open('', '_blank');
+    printWindow.document.write(`
+        <html>
+        <head>
+            <title>Этикетка: ${currentBarcode}</title>
+            <style>
+                body { display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+                .label { text-align: center; font-family: Arial; }
+                img { max-width: 300px; }
+                .code { font-family: monospace; font-size: 16px; margin-top: 10px; }
+            </style>
+        </head>
+        <body>
+            <div class="label">
+                <img src="/barcode/${currentBarcode}" alt="Barcode">
+                <div class="code">${currentBarcode}</div>
+            </div>
+            <script>window.print();setTimeout(()=>window.close(),500);<\/script>
+        </body>
+        </html>
+    `);
+    printWindow.document.close();
+}
+</script>

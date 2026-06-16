@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="mb-4"><i class="fas fa-clipboard-list me-2"></i>Инвентаризация</h1>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card shadow-sm">
+            <div class="card-header">
+                <ul class="nav nav-tabs card-header-tabs" id="inventoryTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#scan" type="button" role="tab">
+                            <i class="fas fa-qrcode"></i> Сканирование
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#results" type="button" role="tab">
+                            <i class="fas fa-chart-bar"></i> Результаты
+                            <span class="badge bg-secondary ms-1">{{ total_scanned }}/{{ total_expected }}</span>
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#discrepancies" type="button" role="tab">
+                            <i class="fas fa-exclamation-triangle"></i> Расхождения
+                            {% if discrepancies|length > 0 %}
+                            <span class="badge bg-danger">{{ discrepancies|length }}</span>
+                            {% endif %}
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            <div class="card-body">
+                <div class="tab-content">
+                    <!-- Вкладка сканирования -->
+                    <div class="tab-pane fade show active" id="scan" role="tabpanel">
+                        <form method="POST">
+                            <input type="hidden" name="action" value="scan">
+                            <div class="row">
+                                <div class="col-md-8 mx-auto">
+                                    <div class="text-center mb-3">
+                                        <i class="fas fa-qrcode fa-4x text-primary mb-3"></i>
+                                        <h5>Сессия: {{ session_id }}</h5>
+                                        <p>Отсканировано <strong>{{ total_scanned }}</strong> из <strong>{{ total_expected }}</strong> позиций</p>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="barcode" class="form-label">Штрихкод товара</label>
+                                        <input type="text" class="form-control form-control-lg barcode-scan-input font-monospace" 
+                                               id="barcode" name="barcode" placeholder="Отсканируйте штрихкод товара" autofocus>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="actual_quantity" class="form-label">Фактическое количество</label>
+                                        <input type="number" class="form-control" id="actual_quantity" name="actual_quantity" value="1" min="0">
+                                    </div>
+                                    <button type="submit" class="btn btn-primary btn-lg w-100">
+                                        <i class="fas fa-check-circle"></i> Подтвердить сканирование
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                        
+                        {% if total_expected == 0 %}
+                        <div class="text-center mt-4">
+                            <form method="POST">
+                                <input type="hidden" name="action" value="start">
+                                <button type="submit" class="btn btn-success btn-lg">
+                                    <i class="fas fa-play"></i> Начать инвентаризацию
+                                </button>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Вкладка результатов -->
+                    <div class="tab-pane fade" id="results" role="tabpanel">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Штрихкод</th>
+                                        <th>Товар</th>
+                                        <th>Ячейка</th>
+                                        <th>Ожидается</th>
+                                        <th>Фактически</th>
+                                        <th>Статус</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in inv_items %}
+                                    <tr class="{% if item.is_checked and item.discrepancy != 0 %}table-danger{% elif item.is_checked %}table-success{% endif %}">
+                                        <td class="font-monospace">{{ item.product.barcode if item.product else '—' }}</td>
+                                        <td>{{ item.product.name if item.product else '—' }}</td>
+                                        <td>{{ item.cell.code if item.cell else '—' }}</td>
+                                        <td>{{ item.expected_quantity }}</td>
+                                        <td>
+                                            {% if item.is_checked %}
+                                                {{ item.actual_quantity }}
+                                            {% else %}
+                                                <span class="text-muted">не сканирован</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if item.is_checked %}
+                                                {% if item.discrepancy == 0 %}
+                                                    <span class="badge bg-success">Совпадает</span>
+                                                {% else %}
+                                                    <span class="badge bg-danger">Расхождение: {{ item.discrepancy }}</span>
+                                                {% endif %}
+                                            {% else %}
+                                                <span class="badge bg-warning">Ожидает сканирования</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="6" class="text-center">Нет данных. Начните инвентаризацию.</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        {% if total_scanned > 0 and total_scanned == total_expected %}
+                        <div class="text-center mt-3">
+                            <form method="POST">
+                                <input type="hidden" name="action" value="complete">
+                                <button type="submit" class="btn btn-warning btn-lg" onclick="return confirm('Завершить инвентаризацию и применить изменения?')">
+                                    <i class="fas fa-check-double"></i> Завершить инвентаризацию
+                                </button>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Вкладка расхождений -->
+                    <div class="tab-pane fade" id="discrepancies" role="tabpanel">
+                        <div class="table-responsive">
+                            <table class="table table-danger">
+                                <thead>
+                                    <tr>
+                                        <th>Товар</th>
+                                        <th>Ячейка</th>
+                                        <th>Ожидалось</th>
+                                        <th>Фактически</th>
+                                        <th>Недостача/Излишек</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for item in discrepancies %}
+                                    <tr>
+                                        <td>{{ item.product.name if item.product else '—' }}</td>
+                                        <td>{{ item.cell.code if item.cell else '—' }}</td>
+                                        <td>{{ item.expected_quantity }}</td>
+                                        <td>{{ item.actual_quantity }}</td>
+                                        <td>
+                                            {% if item.discrepancy < 0 %}
+                                                <span class="text-danger">Недостача: {{ item.discrepancy }}</span>
+                                            {% else %}
+                                                <span class="text-warning">Излишек: +{{ item.discrepancy }}</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% else %}
+                                    <tr>
+                                        <td colspan="5" class="text-center">Расхождений не найдено</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Автофокус на поле штрихкода при загрузке
+document.addEventListener('DOMContentLoaded', function() {
+    const barcodeInput = document.getElementById('barcode');
+    if (barcodeInput) {
+        barcodeInput.focus();
+    }
+});
+
+// Автоматическая отправка при вводе штрихкода (Enter)
+const barcodeInputScan = document.getElementById('barcode');
+const form = document.querySelector('#scan form');
+if (barcodeInputScan && form) {
+    barcodeInputScan.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const actualQty = document.getElementById('actual_quantity');
+            if (actualQty && actualQty.value) {
+                form.submit();
+            } else {
+                document.getElementById('actual_quantity').focus();
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

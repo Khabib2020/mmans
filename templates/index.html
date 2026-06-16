@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="mb-4"><i class="fas fa-tachometer-alt me-2"></i>Панель управления</h1>
+
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card card-stats bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Товаров в базе</h6>
+                        <h2 class="mb-0">{{ total_products }}</h2>
+                    </div>
+                    <i class="fas fa-box fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card card-stats bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Всего ячеек</h6>
+                        <h2 class="mb-0">{{ total_cells }}</h2>
+                    </div>
+                    <i class="fas fa-archive fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card card-stats bg-warning text-dark">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Занятых ячеек</h6>
+                        <h2 class="mb-0">{{ filled_cells }}</h2>
+                    </div>
+                    <i class="fas fa-check-circle fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card card-stats bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="card-title">Товары с низким остатком</h6>
+                        <h2 class="mb-0">{{ low_stock }}</h2>
+                    </div>
+                    <i class="fas fa-exclamation-triangle fa-2x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Последние движения</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Дата/время</th>
+                                <th>Товар</th>
+                                <th>Операция</th>
+                                <th>Кол-во</th>
+                                <th>Пользователь</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for m in recent_movements %}
+                            <tr>
+                                <td>{{ m.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                                <td>{{ m.product.name if m.product else '—' }}</td>
+                                <td>
+                                    {% if m.movement_type == 'receive' %}
+                                        <span class="badge bg-success"><i class="fas fa-arrow-down"></i> Прием</span>
+                                    {% elif m.movement_type == 'ship' %}
+                                        <span class="badge bg-danger"><i class="fas fa-arrow-up"></i> Отгрузка</span>
+                                    {% else %}
+                                        <span class="badge bg-info"><i class="fas fa-arrows-alt"></i> Перемещение</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ m.quantity }}</td>
+                                <td>{{ m.created_by }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">Нет данных</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-light">
+            <div class="card-body text-center">
+                <i class="fas fa-qrcode fa-3x mb-3 text-primary"></i>
+                <h5>Быстрый старт</h5>
+                <p class="text-muted">Используйте сканер штрихкода или введите код вручную</p>
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('receive') }}" class="btn btn-success">
+                        <i class="fas fa-dolly"></i> Приемка
+                    </a>
+                    <a href="{{ url_for('ship') }}" class="btn btn-danger">
+                        <i class="fas fa-truck"></i> Отгрузка
+                    </a>
+                    <a href="{{ url_for('inventory') }}" class="btn btn-warning">
+                        <i class="fas fa-clipboard-list"></i> Инвентаризация
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

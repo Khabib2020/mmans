@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="mb-4"><i class="fas fa-truck me-2"></i>Отгрузка товара</h1>
+
+<div class="row">
+    <div class="col-md-6 mx-auto">
+        <div class="card shadow-sm">
+            <div class="card-header bg-danger text-white">
+                <h5 class="mb-0"><i class="fas fa-qrcode me-2"></i>Сканирование для отгрузки</h5>
+            </div>
+            <div class="card-body">
+                <form id="shipForm" method="POST">
+                    <div class="mb-3">
+                        <label for="barcode" class="form-label">Штрихкод товара</label>
+                        <input type="text" class="form-control form-control-lg barcode-scan-input font-monospace" 
+                               id="barcode" name="barcode" placeholder="Отсканируйте или введите штрихкод" autofocus>
+                    </div>
+
+                    <div class="mb-3" id="productInfo" style="display: none;">
+                        <div class="alert alert-info">
+                            <strong><i class="fas fa-tag"></i> Товар:</strong> <span id="productName"></span><br>
+                            <strong><i class="fas fa-box"></i> Доступно:</strong> <span id="productStock"></span> <span id="productUnit"></span><br>
+                            <strong><i class="fas fa-map-marker-alt"></i> Ячейка:</strong> <span id="productCell"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="quantity" class="form-label">Количество к отгрузке</label>
+                        <input type="number" class="form-control" id="quantity" name="quantity" value="1" min="1">
+                    </div>
+
+                    <button type="submit" class="btn btn-danger btn-lg w-100">
+                        <i class="fas fa-sign-out-alt"></i> Отгрузить
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const barcodeInput = document.getElementById('barcode');
+const productInfoDiv = document.getElementById('productInfo');
+const productNameSpan = document.getElementById('productName');
+const productStockSpan = document.getElementById('productStock');
+const productUnitSpan = document.getElementById('productUnit');
+const productCellSpan = document.getElementById('productCell');
+
+barcodeInput.addEventListener('blur', function() {
+    const barcode = this.value.trim();
+    if (barcode) {
+        fetch('/api/barcode/product/' + barcode)
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    productInfoDiv.style.display = 'none';
+                    alert('Товар с таким штрихкодом не найден');
+                } else {
+                    productNameSpan.innerText = data.name;
+                    productStockSpan.innerText = data.quantity;
+                    productUnitSpan.innerText = data.unit;
+                    productCellSpan.innerText = data.cell || 'не определено';
+                    productInfoDiv.style.display = 'block';
+                    
+                    const qtyInput = document.getElementById('quantity');
+                    qtyInput.max = data.quantity;
+                    qtyInput.value = 1;
+                }
+            });
+    }
+});
+</script>
+{% endblock %}

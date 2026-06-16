@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-boxes me-2"></i>Товары</h1>
+    <a href="{{ url_for('add_product') }}" class="btn btn-primary">
+        <i class="fas fa-plus"></i> Добавить товар
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover" id="productsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>ID</th>
+                        <th>Штрихкод</th>
+                        <th>Наименование</th>
+                        <th>Количество</th>
+                        <th>Ед.изм</th>
+                        <th>Цена</th>
+                        <th>Сумма</th>
+                        <th>Мин.остаток</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                    <tr class="{% if product.quantity <= product.min_quantity %}table-warning{% endif %}">
+                        <td>{{ product.id }}</td>
+                        <td>
+                            <span class="font-monospace">{{ product.barcode }}</span>
+                            <button class="btn btn-sm btn-outline-secondary ms-1" onclick="showBarcode('{{ product.barcode }}')" title="Показать штрихкод">
+                                <i class="fas fa-qrcode"></i>
+                            </button>
+                        </td>
+                        <td>{{ product.name }}</td>
+                        <td>
+                            <strong class="{% if product.quantity <= product.min_quantity %}text-danger{% endif %}">
+                                {{ product.quantity }}
+                            </strong>
+                        </td>
+                        <td>{{ product.unit }}</td>
+                        <td>{{ "{:,.2f}".format(product.price) }} ₽</td>
+                        <td>{{ "{:,.2f}".format(product.quantity * product.price) }} ₽</td>
+                        <td>{{ product.min_quantity }}</td>
+                        <td>
+                            <a href="{{ url_for('edit_product', id=product.id) }}" class="btn btn-sm btn-warning">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            <a href="{{ url_for('delete_product', id=product.id) }}" class="btn btn-sm btn-danger" onclick="return confirm('Удалить товар {{ product.name }}?')">
+                                <i class="fas fa-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center text-muted">Нет товаров</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <td colspan="6" class="text-end"><strong>Итого:</strong></td>
+                        <td colspan="3">
+                            <strong>{{ "{:,.2f}".format(products|sum(attribute='quantity')|float * products|sum(attribute='price')|float) }} ₽</strong>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для показа штрихкода -->
+<div class="modal fade" id="barcodeModal" tabindex="-1">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Штрихкод</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center" id="barcodeImageContainer">
+                <img id="barcodeImage" src="" alt="Штрихкод" class="img-fluid">
+                <p class="mt-2 font-monospace" id="barcodeValue"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function showBarcode(barcode) {
+    document.getElementById('barcodeImage').src = '/barcode/' + barcode;
+    document.getElementById('barcodeValue').innerText = barcode;
+    new bootstrap.Modal(document.getElementById('barcodeModal')).show();
+}
+</script>
+{% endblock %}

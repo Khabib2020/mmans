@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1 class="mb-4"><i class="fas fa-history me-2"></i>История операций</h1>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <input type="text" id="searchInput" class="form-control" placeholder="Поиск по товару...">
+            </div>
+            <div class="col-md-3">
+                <select id="typeFilter" class="form-select">
+                    <option value="all">Все операции</option>
+                    <option value="receive">Приемка</option>
+                    <option value="ship">Отгрузка</option>
+                    <option value="move">Перемещение</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <input type="date" id="dateFrom" class="form-control" placeholder="С даты">
+            </div>
+            <div class="col-md-3">
+                <input type="date" id="dateTo" class="form-control" placeholder="По дату">
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover" id="movementsTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Дата/время</th>
+                        <th>Товар</th>
+                        <th>Тип операции</th>
+                        <th>Количество</th>
+                        <th>Ячейка</th>
+                        <th>Пользователь</th>
+                        <th>Примечание</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in movements %}
+                    <tr data-type="{{ m.movement_type }}">
+                        <td>{{ m.created_at.strftime('%d.%m.%Y %H:%M:%S') }}</td>
+                        <td>
+                            <strong>{{ m.product.name if m.product else '—' }}</strong><br>
+                            <small class="text-muted font-monospace">{{ m.product.barcode if m.product else '—' }}</small>
+                        </td>
+                        <td>
+                            {% if m.movement_type == 'receive' %}
+                                <span class="badge bg-success"><i class="fas fa-arrow-down"></i> Приемка</span>
+                            {% elif m.movement_type == 'ship' %}
+                                <span class="badge bg-danger"><i class="fas fa-arrow-up"></i> Отгрузка</span>
+                            {% else %}
+                                <span class="badge bg-info"><i class="fas fa-arrows-alt"></i> Перемещение</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ m.quantity }} {{ m.product.unit if m.product else '' }}</td>
+                        <td>
+                            {% if m.cell %}
+                                <code>{{ m.cell.code }}</code>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </td>
+                        <td>{{ m.created_by }}</td>
+                        <td>{{ m.note or '—' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center text-muted">Нет операций</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+const searchInput = document.getElementById('searchInput');
+const typeFilter = document.getElementById('typeFilter');
+const dateFrom = document.getElementById('dateFrom');
+const dateTo = document.getElementById('dateTo');
+const table = document.getElementById('movementsTable');
+const rows = table.getElementsByTagName('tbody')[0]?.getElementsByTagName('tr') || [];
+
+function filterTable() {
+    const searchTerm = searchInput.value.toLowerCase();
+    const type = typeFilter.value;
+    const fromDate = dateFrom.value;
+    const toDate = dateTo.value;
+
+    for (let row of rows) {
+        const productName = row.cells[1]?.innerText.toLowerCase() || '';
+        const rowType = row.getAttribute('data-type') || '';
+        const dateStr = row.cells[0]?.innerText.split(' ')[0] || '';
+        const [day, month, year] = dateStr.split('.');
+        const rowDate = `${year}-${month}-${day}`;
+
+        let show = true;
+        
+        if (searchTerm && !productName.includes(searchTerm)) show = false;
+        if (type !== 'all' && rowType !== type) show = false;
+        if (fromDate && rowDate < fromDate) show = false;
+        if (toDate && rowDate > toDate) show = false;
+        
+        row.style.display = show ? '' : 'none';
+    }
+}
+
+searchInput.addEventListener('keyup', filterTable);
+typeFilter.addEventListener('change', filterTable);
+dateFrom.addEventListener('change', filterTable);
+dateTo.addEventListener('change', filterTable);
+</script>
+{% endblock %}
